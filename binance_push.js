@@ -5,6 +5,7 @@ const KEY = process.env.ALERT_KEY || '';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36';
 
 // ---- Binance: BUY = bạn mua USDT, SELL = bạn bán USDT
+const num = v => (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? undefined : Number(v);
 async function binanceSide(tradeType, rows, asset = 'USDT') {
   const body = {
     fiat: 'VND', page: 1, rows, tradeType, asset,
@@ -26,6 +27,9 @@ async function binanceSide(tradeType, rows, asset = 'USDT') {
     lo: Number(a.adv.minSingleTransAmount), hi: Number(a.adv.maxSingleTransAmount),
     n: a.advertiser.nickName,
     m: (a.adv.tradeMethods || []).map(t => t.tradeMethodName || t.identifier).filter(Boolean).slice(0, 3),
+    // Độ uy tín người bán: số đơn 30 ngày, tỷ lệ hoàn thành (0-1), có phải thương nhân đã xác minh không
+    o: num(a.advertiser.monthOrderCount), r: num(a.advertiser.monthFinishRate),
+    v: a.advertiser.userType ? (a.advertiser.userType === 'merchant' || !!a.advertiser.proMerchant) : undefined,
   }));
 }
 async function binance(asset = 'USDT') {
@@ -49,6 +53,7 @@ async function bybitSide(side, size, token = 'USDT') {
   return ((j.result && j.result.items) || []).map(a => ({
     p: Number(a.price), a: Number(a.lastQuantity),
     lo: Number(a.minAmount), hi: Number(a.maxAmount), n: a.nickName, m: [],
+    o: num(a.recentOrderNum), r: num(a.recentExecuteRate),   // Bybit: số đơn gần đây, tỷ lệ hoàn thành (%)
   }));
 }
 async function bybit(token = 'USDT') {
